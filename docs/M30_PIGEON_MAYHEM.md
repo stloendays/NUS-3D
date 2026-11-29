@@ -28,4 +28,4 @@ The feature borrows broad design principles and uses original NUS-3D assets and 
 
 `pigeon_mayhem_smoke_test.gd` checks flock creation, distance gating, E interaction, cooldown, indoor gating, visible movement and feedback. CI also runs the M29 comedy-copy and M28 campus-event regressions.
 
-Manual in-engine screenshots and Windows GPU performance remain separate review items.
+The dedicated visual workflow renders genuine Godot viewport screenshots for both the idle flock and the startled flock, then uploads them as a review artifact. Windows GPU performance remains a separate manual check.
