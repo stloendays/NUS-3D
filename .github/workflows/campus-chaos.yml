@@ -1,0 +1,39 @@
+name: M29 campus chaos copy
+on:
+  push:
+    branches:
+      - feature/m29-campus-chaos-deck-20261129
+    paths:
+      - "godot/scripts/campus_event_director.gd"
+      - "godot/tests/campus_chaos_smoke_test.gd"
+      - "docs/M29_CAMPUS_CHAOS.md"
+      - ".github/workflows/campus-chaos.yml"
+  pull_request:
+    paths:
+      - "godot/scripts/campus_event_director.gd"
+      - "godot/tests/campus_chaos_smoke_test.gd"
+      - "docs/M29_CAMPUS_CHAOS.md"
+      - ".github/workflows/campus-chaos.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  campus-chaos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.4.1
+        run: |
+          curl -fLsS --retry 4 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp
+          sudo install -m 755 /tmp/Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+      - name: Import project
+        run: godot --headless --path godot --import --quit
+      - name: Check rotating campus comedy copy
+        run: timeout 75s godot --headless --path godot --script res://tests/campus_chaos_smoke_test.gd
+      - name: Regress scheduled event gameplay and rewards
+        run: timeout 75s godot --headless --path godot --script res://tests/campus_events_smoke_test.gd
