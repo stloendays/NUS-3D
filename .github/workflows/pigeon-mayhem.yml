@@ -6,6 +6,7 @@ on:
     paths:
       - "godot/scenes/main.tscn"
       - "godot/scripts/pigeon_mayhem.gd"
+      - "godot/scripts/hud.gd"
       - "godot/tests/pigeon_mayhem_smoke_test.gd"
       - ".github/workflows/pigeon-mayhem.yml"
       - "docs/M30_PIGEON_MAYHEM.md"
