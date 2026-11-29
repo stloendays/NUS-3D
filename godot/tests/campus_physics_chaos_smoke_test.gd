@@ -75,6 +75,7 @@ func _run() -> void:
     if chaos.kick_count != 1:
         _fail("G did not kick the nearest prop in range")
         return
+    await physics_frame
     if target.linear_velocity.length() < 0.1:
         _fail("kick impulse did not move the rigid body")
         return
