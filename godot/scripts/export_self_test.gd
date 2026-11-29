@@ -81,8 +81,25 @@ func collect_issues() -> Array[String]:
         issues.append("Campus Sprint did not resolve the four-stop loop and return")
     if weather == null or weather.mode_count() != 5 or weather.rain == null or weather.puddle_nodes.size() < 4 or weather.rain_streaks == null or weather.rain_multimesh.instance_count != 220:
         issues.append("Five-mode weather controller, rain particles, rain streaks or puddles did not load")
-    if campus_life == null or campus_life.pedestrians.size() != 6 or campus_life.interiors.size() != 2 or campus_life.shuttle == null:
-        issues.append("Campus NPCs, two interior concepts or shuttle did not load")
+    if campus_life == null:
+        issues.append("Campus life controller missing")
+    else:
+        var story_count: int = 0
+        var ambient_count: int = 0
+        for state in campus_life.pedestrians:
+            if bool(state.get("ambient", false)):
+                ambient_count += 1
+            else:
+                story_count += 1
+        if story_count != 6 or ambient_count != 18:
+            issues.append("Expected six story NPCs and eighteen ambient pedestrians")
+        if campus_life.interiors.size() != 7:
+            issues.append("Expected seven illustrative interiors")
+        for room_id in ["ERC", "SRC", "CREATE_TOWER", "UTR_N", "UTR_S", "TEMBUSU", "CAPT"]:
+            if not campus_life.interiors.has(room_id) or not is_instance_valid(campus_life.interiors[room_id]):
+                issues.append("Missing interior: " + room_id)
+        if campus_life.shuttle == null:
+            issues.append("Campus shuttle did not load")
     if campus_life != null and (campus_life.bicycle_wheels.size() != 2 or campus_life.shuttle_wheels.size() != 4 or campus_life.shuttle_passengers.size() != 3):
         issues.append("Bicycle or shuttle visual components are incomplete")
     if indoor_npcs == null or indoor_npcs.indoor_count != 6:
@@ -155,6 +172,17 @@ func _run_export_test() -> void:
     if coursework != null:
         for faculty in coursework.faculty_options:
             quests_total += faculty["quests"].size()
+    var story_count: int = 0
+    var ambient_count: int = 0
+    var original_activity_count: int = 0
+    if campus_life != null:
+        for state in campus_life.pedestrians:
+            if bool(state.get("ambient", false)):
+                ambient_count += 1
+            else:
+                story_count += 1
+        for id in ["ERC", "SRC"]:
+            original_activity_count += campus_life.activity_spots.get(id, []).size()
     var results: Dictionary = {
         "schema_version": 1,
         "result": "pass" if issues.is_empty() else "fail",
@@ -169,11 +197,13 @@ func _run_export_test() -> void:
         "sprint_waypoints": challenge.sprint_route.size() if challenge != null else 0,
         "weather_modes": weather.mode_count() if weather != null else 0,
         "npc_count": campus_life.pedestrians.size() if campus_life != null else 0,
+        "story_npc_count": story_count,
+        "ambient_npc_count": ambient_count,
         "interior_count": campus_life.interiors.size() if campus_life != null else 0,
         "shuttle_loaded": campus_life.shuttle != null if campus_life != null else false,
         "puddle_count": weather.puddle_nodes.size() if weather != null else 0,
         "wet_surface_count": world.weather_reactive_materials.size() if world != null else 0,
-        "interior_activity_count": 6 if campus_life != null and campus_life.activity_spots.size() == 2 else 0,
+        "interior_activity_count": original_activity_count,
         "rain_streak_count": weather.rain_multimesh.instance_count if weather != null and weather.rain_multimesh != null else 0,
         "bicycle_wheels": campus_life.bicycle_wheels.size() if campus_life != null else 0,
         "shuttle_passengers": campus_life.shuttle_passengers.size() if campus_life != null else 0,

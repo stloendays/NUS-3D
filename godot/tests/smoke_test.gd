@@ -383,8 +383,8 @@ func _smoke() -> void:
         push_error("wet surfaces did not dry and restore original materials")
         quit(1)
         return
-    if campus_life == null or campus_life.pedestrians.size() != 6:
-        push_error("six procedural campus pedestrians did not spawn")
+    if campus_life == null or campus_life.pedestrians.size() != 24:
+        push_error("six story NPCs and eighteen ambient pedestrians did not spawn")
         quit(1)
         return
     var first_npc: Node3D = campus_life.pedestrians[0]["node"]
@@ -394,7 +394,7 @@ func _smoke() -> void:
         return
         quit(1)
         return
-    if campus_life.interiors.size() != 2 or campus_life.shuttle == null:
+    if campus_life.interiors.size() != 7 or campus_life.shuttle == null:
         push_error("ERC/SRC interior concepts or campus shuttle did not load")
         quit(1)
         return

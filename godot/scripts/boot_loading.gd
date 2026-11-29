@@ -291,6 +291,8 @@ func _fail_load(reason: String) -> void:
     stage_label.text = _stage_status() + "  " + reason
     retry_button.visible = true
     push_warning("NUS-3D loading: " + reason)
+    if OS.get_cmdline_user_args().has("--nus3d-boot-check"):
+        get_tree().quit(2)
 
 func _process(delta: float) -> void:
     tip_clock += delta
@@ -365,4 +367,12 @@ func _enter_loaded_shell() -> void:
         return
     get_tree().current_scene = loaded_shell
     print("NUS3D_BOOT_READY: game world and account login initialized")
+    # Explicit CI-only mode still traverses the normal threaded boot path.
+    if OS.get_cmdline_user_args().has("--nus3d-boot-check"):
+        if not loaded_shell.login_cover.visible or not get_tree().paused or loaded_shell.accounts.is_logged_in():
+            push_error("M33 cold boot did not reach the paused signed-out login")
+            get_tree().quit(2)
+            return
+        print("NUS3D_COLD_BOOT_OK")
+        get_tree().quit(0)
     queue_free()
