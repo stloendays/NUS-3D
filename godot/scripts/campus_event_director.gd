@@ -2,6 +2,7 @@ extends Node
 class_name NUS3DCampusEventDirector
 ## Small, scheduled campus micro-events driven by the existing clock, weather and Q-talk action.
 ## Rewards reuse the account-scoped, atomic coin reward API; no new controls or save files.
+## M29 adds a rotating absurd-campus rumour to make familiar events feel surprising.
 
 const TARGET_TALKERS: int = 2
 const RAIN_EVENT_START: float = 810.0
@@ -167,7 +168,7 @@ func _complete_event() -> void:
 
     if coins.reward_once(reward_id, _reward_amount(), _reward_reason()):
         event_complete = true
-        life.message = _t("校园活动完成！获得 %d 金币。", "Campus event cleared! You earned %d coins.") % _reward_amount()
+        life.message = _t("校园活动完成！获得 %d 金币。", "Campus event cleared! You earned %d coins.") % _reward_amount() + " " + _completion_tagline()
         life.message_time = 5.0
         return
 
@@ -193,23 +194,76 @@ func status_text() -> String:
 
 
 func _event_announcement() -> String:
+    var zh_lines: Array[String] = []
+    var en_lines: Array[String] = []
     match current_event_id:
         "lunch_rush":
-            return _t("午餐高峰活动：在 Fine Food 附近与两位不同同学交谈。",
-                "LUNCH RUSH: Talk to two different students near Fine Food.")
+            zh_lines = [
+                "Fine Food 排队队伍刚刚成立了工会。去和两位同学交换情报。",
+                "今日菜单：咖喱鸡、米饭，以及一份无法解释的集体焦虑。",
+                "食堂传闻：某个饭团正在申请 NUS 学位。去问问两位同学。"
+            ]
+            en_lines = [
+                "The Fine Food queue has formed a union. Ask two students for updates.",
+                "Today's menu: chicken rice and a side of collective academic panic.",
+                "Rumour: a rice ball has applied for an NUS degree. Ask two students."
+            ]
         "rain_shelter":
-            return _t("雨天互助活动：在食堂或 SRC 雨棚附近与两位不同同学交谈。",
-                "RAIN CHECK: Talk to two different students near a covered campus shelter.")
+            zh_lines = [
+                "雨伞观察站报告：一把伞正在独自攻读博士。找两位目击者。",
+                "天气预报：局部地区有雨，整体地区有 deadline。找两位同学。",
+                "雨棚今日开放哲学讨论：水为什么总是往鞋里流？"
+            ]
+            en_lines = [
+                "Umbrella watch: one umbrella is pursuing a PhD unsupervised. Find two witnesses.",
+                "Forecast: rain locally, deadlines everywhere. Check in with two students.",
+                "The shelter asks: why does rain always find your shoes? Find two witnesses."
+            ]
         "evening_picnic":
-            return _t("傍晚野餐活动：在 Town Green 与两位不同同学交谈。",
-                "EVENING PICNIC: Talk to two different students around Town Green.")
-    return ""
+            zh_lines = [
+                "Town Green 的鸽子正在召开董事会。找两位同学了解议程。",
+                "草地上的三明治声称自己是校园吉祥物。去采访两位同学。",
+                "傍晚野餐通知：请勿与长椅讨论人生，除非它先开口。"
+            ]
+            en_lines = [
+                "The Town Green pigeons are holding a board meeting. Interview two students.",
+                "A sandwich has declared itself the campus mascot. Get two student witnesses.",
+                "Picnic notice: do not discuss life with a bench unless it speaks first."
+            ]
+    if zh_lines.is_empty():
+        return ""
+    var index: int = randi_range(0, en_lines.size() - 1)
+    return _t(zh_lines[index], en_lines[index])
+
+
+func _completion_tagline() -> String:
+    var zh_lines: Array[String] = [
+        "校园秩序暂时恢复，鸽子对此表示遗憾。",
+        "你已被授予临时荣誉食堂管理员称号。",
+        "这段经历已被提交至一个没人维护的共享文档。"
+    ]
+    var en_lines: Array[String] = [
+        "Campus order is restored. The pigeons have filed an appeal.",
+        "You are now an honorary canteen manager until further notice.",
+        "This incident has been added to a shared document nobody maintains."
+    ]
+    var index: int = randi_range(0, en_lines.size() - 1)
+    return _t(zh_lines[index], en_lines[index])
 
 
 func _progress_message() -> String:
-    return _t("已交谈 %d/%d 位不同同学。", "Talked to %d/%d different students.") % [
-        event_progress, TARGET_TALKERS
+    var zh_lines: Array[String] = [
+        "已收集 %d/%d 份校园证词。鸽子仍拒绝回应。",
+        "进度 %d/%d。你距离成为食堂都市传说又近了一步。",
+        "%d/%d 位同学已确认此事，校方暂未承认。"
     ]
+    var en_lines: Array[String] = [
+        "Collected %d/%d campus testimonies. The pigeons remain silent.",
+        "%d/%d done. You are one step closer to becoming a canteen legend.",
+        "%d/%d students confirmed the incident. The university has no comment."
+    ]
+    var index: int = randi_range(0, en_lines.size() - 1)
+    return _t(zh_lines[index], en_lines[index]) % [event_progress, TARGET_TALKERS]
 
 
 func _event_title() -> String:
