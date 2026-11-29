@@ -8,6 +8,7 @@ on:
       - "godot/scripts/pigeon_mayhem.gd"
       - "godot/scripts/hud.gd"
       - "godot/tests/pigeon_mayhem_smoke_test.gd"
+      - "godot/tests/render_pigeon_mayhem.gd"
       - ".github/workflows/pigeon-mayhem.yml"
       - "docs/M30_PIGEON_MAYHEM.md"
   pull_request:
@@ -38,7 +39,7 @@ jobs:
         run: godot --headless --path godot --import --quit
       - name: Test pigeon flock and player interaction
         run: timeout 75s godot --headless --path godot --script res://tests/pigeon_mayhem_smoke_test.gd
-      - name: Regress M29 comedy event copy
+      - name: Install virtual display\n        run: |\n          if ! command -v xvfb-run >/dev/null 2>&1; then\n            sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0\n          fi\n      - name: Render real pigeon flock and scare reaction\n        run: xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path godot --audio-driver Dummy --rendering-driver opengl3 --script res://tests/render_pigeon_mayhem.gd\n      - name: Upload pigeon visual review\n        uses: actions/upload-artifact@v4\n        with:\n          name: nus3d-m30-pigeon-mayhem\n          path: |\n            godot/review_previews/M30_PIGEON_FLOCK.png\n            godot/review_previews/M30_PIGEON_MAYHEM.png\n          if-no-files-found: error\n          retention-days: 30\n      - name: Regress M29 comedy event copy
         run: timeout 75s godot --headless --path godot --script res://tests/campus_chaos_smoke_test.gd
       - name: Regress M28 scheduled events and coin rewards
         run: timeout 75s godot --headless --path godot --script res://tests/campus_events_smoke_test.gd
