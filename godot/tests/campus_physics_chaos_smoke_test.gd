@@ -21,6 +21,8 @@ func _run() -> void:
     await process_frame
     await process_frame
 
+    NUS3DServices.enter_test_playmode(game)
+
     var chaos: NUS3DCampusPhysicsChaos = game.get_node_or_null("PhysicsChaos") as NUS3DCampusPhysicsChaos
     var player: UTownPlayer = game.get_node_or_null("Player") as UTownPlayer
     var life: UTownCampusLife = game.get_node_or_null("CampusLife") as UTownCampusLife
@@ -61,6 +63,11 @@ func _run() -> void:
     # Put one existing prop directly in front of the player and exercise the actual G handler.
     player.global_position = Vector3.ZERO
     player.rotation.y = 0.0
+    player.movement_locked = false
+    player.bicycle_mode = false
+    life.bicycle_enabled = false
+    life.on_shuttle = false
+    life.interior_active = false
     var target: RigidBody3D = chaos.props[0]["body"] as RigidBody3D
     target.global_position = Vector3(0.0, 0.43, -2.0)
     target.linear_velocity = Vector3.ZERO
