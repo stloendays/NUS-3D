@@ -72,6 +72,7 @@ func _make_ball(node_name: String, label: String, offset: Vector3,
     visual.material_override = _material(color)
     body.add_child(visual)
     var collision := CollisionShape3D.new()
+    collision.name = "PhysicsCollider"
     var shape := SphereShape3D.new()
     shape.radius = radius
     collision.shape = shape
@@ -92,6 +93,7 @@ func _make_bin(node_name: String, label: String, offset: Vector3) -> void:
     _box(body, "BinBody", Vector3(0.0, 0.0, 0.0), Vector3(0.78, 0.92, 0.72), "#527f78")
     _box(body, "BinLid", Vector3(0.0, 0.49, 0.0), Vector3(0.86, 0.12, 0.79), "#354f4d")
     var collision := CollisionShape3D.new()
+    collision.name = "PhysicsCollider"
     var shape := BoxShape3D.new()
     shape.size = Vector3(0.78, 0.92, 0.72)
     collision.shape = shape
