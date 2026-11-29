@@ -59,6 +59,7 @@ func _run() -> void:
         taglines[tagline] = true
     if taglines.size() < 2:
         _fail("completion taglines did not rotate")
+        return
 
     game.queue_free()
     await process_frame
