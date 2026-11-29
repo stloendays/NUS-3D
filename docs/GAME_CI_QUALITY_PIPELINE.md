@@ -16,8 +16,8 @@ The downstream **game-build** job exports Windows x64 and Linux x64 packages aft
 
 The initial fingerprints were derived from successful, real Godot viewport artifacts:
 
-- M30 artifact from workflow run [46215223848](https://github.com/stloendays/NUS-3D/actions/runs/46215223848), commit `d52f391ec94645bf519801126abd0fb6eb3fc5e5`.
-- M31 artifact from workflow run [46238290753](https://github.com/stloendays/NUS-3D/actions/runs/46238290753), commit `4db3ccc6b7b1504015f4f84927b56a14b2876774`.
+- M30 artifact from workflow run [46238295088](https://github.com/stloendays/NUS-3D/actions/runs/46238295088), commit `4db3ccc6b7b1504015f4f84927b56a14b2876774` (captured on the integrated M31 scene).
+- M31 artifact from workflow run [46238290753](https://github.com/stloendays/NUS-3D/actions/runs/46238290753), the same integrated commit.
 
 The comparison downsamples each 1280x720 screenshot to 32x18 RGB samples. Current tolerances are mean absolute channel error <= 0.115 and changed-pixel ratio <= 0.42 (channel delta >= 48). The tolerance is designed to absorb small timing/animation differences while flagging major missing objects, composition changes, and UI/layout shifts.
 
