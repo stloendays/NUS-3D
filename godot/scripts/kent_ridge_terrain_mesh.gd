@@ -33,19 +33,26 @@ static func create(districts: Array[Dictionary]) -> Node3D:
         max_x = maxf(max_x, p.x + INFLUENCE_RADIUS)
         min_z = minf(min_z, p.z - INFLUENCE_RADIUS)
         max_z = maxf(max_z, p.z + INFLUENCE_RADIUS)
-    var nx: int = maxi(1, ceili((max_x - min_x) / GRID_STEP))
-    var nz: int = maxi(1, ceili((max_z - min_z) / GRID_STEP))
-    # Avoid generating huge meshes when coordinate conversion changes.
-    if nx * nz > MAX_CELLS:
-        push_warning("Terrain mesh budget exceeded; skipping visual terrain")
-        return root
+    # Preserve continuous terrain at large campus extents by coarsening the
+    # sampling grid, rather than silently dropping the entire visual surface.
+    var step: float = GRID_STEP
+    var nx: int = maxi(1, ceili((max_x - min_x) / step))
+    var nz: int = maxi(1, ceili((max_z - min_z) / step))
+    while nx * nz > MAX_CELLS:
+        step *= 1.15
+        nx = maxi(1, ceili((max_x - min_x) / step))
+        nz = maxi(1, ceili((max_z - min_z) / step))
+    root.set_meta("grid_cells", nx * nz)
+    root.set_meta("grid_step_m", step)
+    if step > GRID_STEP:
+        print("NUS3D_TERRAIN_LOD: %d cells, step %.2f m" % [nx * nz, step])
     var verts := PackedVector3Array()
     var normals := PackedVector3Array()
     var indices := PackedInt32Array()
     for z in range(nz + 1):
         for x in range(nx + 1):
-            var px: float = min_x + float(x) * GRID_STEP
-            var pz: float = min_z + float(z) * GRID_STEP
+            var px: float = min_x + float(x) * step
+            var pz: float = min_z + float(z) * step
             verts.append(Vector3(px, height_at(Vector2(px, pz), districts) - 0.22, pz))
             normals.append(Vector3.UP)
     for z in range(nz):
@@ -64,8 +71,8 @@ static func create(districts: Array[Dictionary]) -> Node3D:
             var right: int = z * (nx + 1) + mini(nx, x + 1)
             var down: int = maxi(0, z - 1) * (nx + 1) + x
             var up: int = mini(nz, z + 1) * (nx + 1) + x
-            var dx: float = (verts[right].y - verts[left].y) / maxf(GRID_STEP, (right - left) * GRID_STEP)
-            var dz: float = (verts[up].y - verts[down].y) / maxf(GRID_STEP, (up - down) * GRID_STEP)
+            var dx: float = (verts[right].y - verts[left].y) / maxf(step, (right - left) * step)
+            var dz: float = (verts[up].y - verts[down].y) / maxf(step, (up - down) * step)
             normals[idx] = Vector3(-dx, 1.0, -dz).normalized()
     var arrays: Array = []
     arrays.resize(Mesh.ARRAY_MAX)

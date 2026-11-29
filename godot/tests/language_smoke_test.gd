@@ -130,8 +130,8 @@ func _run() -> void:
         return
 
     var life: UTownCampusLife = shell.game.get_node("CampusLife") as UTownCampusLife
-    if life == null or life.pedestrians.size() != 6:
-        _fail("Existing six NPCs disappeared after localization")
+    if life == null or life.pedestrians.size() != 24:
+        _fail("The 24-person campus roster changed after localization")
         return
     var npc: Node3D = life.pedestrians[0]["node"]
     var player: UTownPlayer = shell.game.get_node("Player") as UTownPlayer

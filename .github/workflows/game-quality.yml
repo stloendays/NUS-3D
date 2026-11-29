@@ -6,12 +6,16 @@ on:
     paths:
       - "godot/**"
       - "tools/visual_regression.py"
+      - "tools/verify_native_build.py"
+      - "docs/M33_CAMPUS_RUNTIME_INSPECTION.md"
       - ".github/workflows/game-quality.yml"
       - "docs/GAME_CI_QUALITY_PIPELINE.md"
   pull_request:
     paths:
       - "godot/**"
       - "tools/visual_regression.py"
+      - "tools/verify_native_build.py"
+      - "docs/M33_CAMPUS_RUNTIME_INSPECTION.md"
       - ".github/workflows/game-quality.yml"
       - "docs/GAME_CI_QUALITY_PIPELINE.md"
   workflow_dispatch:
@@ -152,3 +156,77 @@ jobs:
           path: build/linux/
           if-no-files-found: error
           retention-days: 14
+
+  scene-inspection:
+    name: scene-inspection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.4.1 and virtual display
+        run: |
+          curl -fLsS --retry 4 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp
+          sudo install -m 755 /tmp/Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 fonts-noto-cjk
+      - name: Import project and initialize evidence directory
+        run: |
+          mkdir -p godot/review_previews/m33
+          godot --headless --path godot --import --quit
+      - name: Test terrain budget and continuous height sampler
+        run: timeout 60s godot --headless --path godot --script res://tests/continuous_terrain_smoke_test.gd
+      - name: Patrol actual campus scene and collect findings
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 240s xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path godot --audio-driver Dummy --rendering-driver opengl3 --fixed-fps 30 --script res://tests/campus_runtime_inspection.gd 2>&1 | tee godot/review_previews/m33/inspection.log
+          test -s godot/review_previews/m33/inspection.json
+          grep -q 'NUS3D_M33_INSPECTION:' godot/review_previews/m33/inspection.log
+          if grep -Eq 'SCRIPT ERROR:|^ERROR:' godot/review_previews/m33/inspection.log; then exit 1; fi
+      - name: Upload inspection evidence even after failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nus3d-m33-scene-inspection
+          path: godot/review_previews/m33/
+          if-no-files-found: warn
+          retention-days: 30
+
+  native-launch:
+    name: native-launch (${{ matrix.platform }})
+    needs: game-build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            runner: windows-latest
+            artifact: nus3d-windows-x64
+          - platform: linux
+            runner: ubuntu-24.04
+            artifact: nus3d-linux-x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download exact build from current workflow
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: build/native
+      - name: Cold-launch and run packaged campus integrity contract
+        run: python tools/verify_native_build.py --directory build/native --output build/native-report
+      - name: Upload native runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nus3d-m33-native-${{ matrix.platform }}
+          path: |
+            build/native-report/*.json
+            build/native-report/*.log
+          if-no-files-found: warn
+          retention-days: 30
