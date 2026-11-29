@@ -1,0 +1,66 @@
+name: M31 campus physics chaos
+
+on:
+  push:
+    branches:
+      - feature/m31-campus-physics-chaos-20261129
+    paths:
+      - "godot/scenes/main.tscn"
+      - "godot/scripts/campus_physics_chaos.gd"
+      - "godot/scripts/hud.gd"
+      - "godot/tests/campus_physics_chaos_smoke_test.gd"
+      - "godot/tests/render_campus_physics_chaos.gd"
+      - ".github/workflows/campus-physics-chaos.yml"
+      - "docs/M31_CAMPUS_PHYSICS_CHAOS.md"
+  pull_request:
+    paths:
+      - "godot/scenes/main.tscn"
+      - "godot/scripts/campus_physics_chaos.gd"
+      - "godot/scripts/hud.gd"
+      - "godot/tests/campus_physics_chaos_smoke_test.gd"
+      - "godot/tests/render_campus_physics_chaos.gd"
+      - ".github/workflows/campus-physics-chaos.yml"
+      - "docs/M31_CAMPUS_PHYSICS_CHAOS.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  physics-chaos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.4.1
+        run: |
+          curl -fLsS --retry 4 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp
+          sudo install -m 755 /tmp/Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+      - name: Import project
+        run: godot --headless --path godot --import --quit
+      - name: Test campus rigid-body gameplay
+        run: timeout 75s godot --headless --path godot --script res://tests/campus_physics_chaos_smoke_test.gd
+      - name: Install virtual display
+        run: |
+          if ! command -v xvfb-run >/dev/null 2>&1; then
+            sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0
+          fi
+      - name: Render actual physics props and kicked-object states
+        run: xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path godot --audio-driver Dummy --rendering-driver opengl3 --script res://tests/render_campus_physics_chaos.gd
+      - name: Upload physics-chaos visual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: nus3d-m31-campus-physics-chaos
+          path: |
+            godot/review_previews/M31_CAMPUS_PROPS.png
+            godot/review_previews/M31_PHYSICS_CHAOS.png
+          if-no-files-found: error
+          retention-days: 30
+      - name: Regress M30 pigeon interaction
+        run: timeout 75s godot --headless --path godot --script res://tests/pigeon_mayhem_smoke_test.gd
+      - name: Regress M29 comedy copy
+        run: timeout 75s godot --headless --path godot --script res://tests/campus_chaos_smoke_test.gd
+      - name: Regress M28 campus events and rewards
+        run: timeout 75s godot --headless --path godot --script res://tests/campus_events_smoke_test.gd
