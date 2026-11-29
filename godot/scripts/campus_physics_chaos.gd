@@ -117,6 +117,7 @@ func _make_chair(node_name: String, label: String, offset: Vector3) -> void:
         for z in [-0.24, 0.24]:
             _box(body, "ChairLeg", Vector3(x, -0.34, z), Vector3(0.075, 0.70, 0.075), "#8e5548")
     var collision := CollisionShape3D.new()
+    collision.name = "PhysicsCollider"
     var shape := BoxShape3D.new()
     shape.size = Vector3(0.72, 0.84, 0.70)
     collision.shape = shape
