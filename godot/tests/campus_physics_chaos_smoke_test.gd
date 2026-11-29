@@ -35,7 +35,7 @@ func _run() -> void:
     for prop_value in chaos.props:
         var prop: Dictionary = prop_value
         var body: RigidBody3D = prop.get("body") as RigidBody3D
-        if body == null or body.get_node_or_null("CollisionShape3D") == null:
+        if body == null or body.get_node_or_null("PhysicsCollider") == null:
             _fail("a campus prop is missing its rigid body or collision shape")
             return
         body_count += 1
@@ -68,8 +68,8 @@ func _run() -> void:
     if chaos.kick_count != 1:
         _fail("G did not kick the nearest prop in range")
         return
-    if target.linear_velocity.length() < 0.1 and target.get("sleeping"):
-        _fail("kick impulse did not wake the rigid body")
+    if target.linear_velocity.length() < 0.1:
+        _fail("kick impulse did not move the rigid body")
         return
     if life.message.is_empty():
         _fail("kick action did not provide player-facing feedback")
