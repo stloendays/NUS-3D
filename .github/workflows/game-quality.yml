@@ -1,0 +1,154 @@
+name: NUS-3D game quality gate
+
+on:
+  push:
+    branches: ["main", "feature/**", "integration/**"]
+    paths:
+      - "godot/**"
+      - "tools/visual_regression.py"
+      - ".github/workflows/game-quality.yml"
+      - "docs/GAME_CI_QUALITY_PIPELINE.md"
+  pull_request:
+    paths:
+      - "godot/**"
+      - "tools/visual_regression.py"
+      - ".github/workflows/game-quality.yml"
+      - "docs/GAME_CI_QUALITY_PIPELINE.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nus3d-game-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  game-quality:
+    name: game-quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install visual regression dependency
+        run: python -m pip install --disable-pip-version-check "Pillow>=10.4,<13"
+
+      - name: Install Godot 4.4.1
+        run: |
+          curl -fLsS --retry 4 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp
+          sudo install -m 755 /tmp/Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version
+
+      - name: Import Godot project
+        run: godot --headless --path godot --import --quit
+
+      - name: Run gameplay and backwards-compatibility tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in \
+            pigeon_mayhem_smoke_test.gd \
+            campus_physics_chaos_smoke_test.gd \
+            campus_chaos_smoke_test.gd \
+            campus_events_smoke_test.gd
+          do
+            echo "::group::Testing $test"
+            timeout 90s godot --headless --path godot --script "res://tests/$test"
+            echo "::endgroup::"
+          done
+
+      - name: Install virtual display and software renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0
+
+      - name: Render M30 pigeon review captures
+        run: xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path godot --audio-driver Dummy --rendering-driver opengl3 --script res://tests/render_pigeon_mayhem.gd
+
+      - name: Render M31 campus physics review captures
+        run: xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path godot --audio-driver Dummy --rendering-driver opengl3 --script res://tests/render_campus_physics_chaos.gd
+
+      - name: Compare screenshots against visual baselines
+        run: |
+          python tools/visual_regression.py \
+            --baseline godot/tests/visual_baselines.json \
+            --image-dir godot/review_previews \
+            --report build/visual-regression.json \
+            --diff-dir build/visual-regression-diffs
+
+      - name: Benchmark integrated-scene performance
+        run: xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 godot --path godot --audio-driver Dummy --rendering-driver opengl3 --script res://tests/performance_benchmark.gd
+
+      - name: Upload visual and performance review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nus3d-game-quality-${{ github.run_number }}
+          path: |
+            godot/review_previews/*.png
+            godot/review_previews/performance.json
+            build/visual-regression.json
+            build/visual-regression-diffs/
+          if-no-files-found: warn
+          retention-days: 30
+
+  game-build:
+    name: game-build
+    needs: game-quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1 and export templates
+        run: |
+          curl -fLsS --retry 4 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp
+          sudo install -m 755 /tmp/Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+          curl -fLsS --retry 4 -o /tmp/godot-templates.tpz https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          godot --version
+
+      - name: Import project and prepare build directories
+        run: |
+          mkdir -p build/windows build/linux
+          godot --headless --path godot --import --quit
+
+      - name: Export Windows x64 build
+        run: godot --headless --path godot --export-release "Windows Desktop" "$GITHUB_WORKSPACE/build/windows/NUS3D-UTown.exe"
+
+      - name: Export Linux x64 build
+        run: godot --headless --path godot --export-release "Linux/X11" "$GITHUB_WORKSPACE/build/linux/NUS3D-UTown.x86_64"
+
+      - name: Verify export payloads
+        run: |
+          test -s build/windows/NUS3D-UTown.exe
+          test -s build/windows/NUS3D-UTown.pck
+          test -s build/linux/NUS3D-UTown.x86_64
+          test -s build/linux/NUS3D-UTown.pck
+          find build/windows build/linux -maxdepth 1 -type f -printf "%p %s bytes\n"
+
+      - name: Upload Windows x64 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: nus3d-windows-x64
+          path: build/windows/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Linux x64 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: nus3d-linux-x64
+          path: build/linux/
+          if-no-files-found: error
+          retention-days: 14
