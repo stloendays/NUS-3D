@@ -30,6 +30,10 @@ func _run() -> void:
     if pigeons.birds.size() != 5:
         _fail("expected five procedural pigeons, found %d" % pigeons.birds.size())
         return
+    var help_label: Label = game.get_node_or_null("HUD/Help") as Label
+    if help_label == null or not help_label.text.contains("[E] startle pigeons"):
+        _fail("the new E interaction is missing from the in-game control guide")
+        return
 
     var initial_positions: Array[Vector3] = []
     for bird_value in pigeons.birds:
