@@ -3,6 +3,8 @@ class_name NUS3DPigeonMayhem
 ## Lightweight procedural pigeon flock for the Town Green spawn area.
 ## E scatters nearby birds; all motion is visual and uses no physics bodies.
 
+signal flock_startled(count: int)
+
 const FLOCK_SIZE: int = 5
 const SCARE_RADIUS: float = 18.0
 const SCARE_COOLDOWN: float = 3.5
@@ -232,6 +234,7 @@ func _scare_nearby_flock() -> void:
     life.message = _t("你惊动了 %d 只鸽子！鸽子理事会已收到投诉。", 
         "You startled %d pigeons! The Pigeon Council has filed a complaint.") % nearby
     life.message_time = 4.0
+    flock_startled.emit(nearby)
 
 
 func _t(zh: String, en: String) -> String:

@@ -3,6 +3,8 @@ class_name NUS3DCampusPhysicsChaos
 ## Small, player-driven rigid-body sandbox props for the Town Green start area.
 ## G kicks the nearest prop; all props use simple built-in meshes and box/sphere colliders.
 
+signal prop_kicked(prop_id: String)
+
 const INTERACT_RADIUS: float = 4.8
 const KICK_COOLDOWN: float = 0.42
 const IMPULSE_STRENGTH: float = 7.8
@@ -179,6 +181,7 @@ func _kick_nearest_prop() -> void:
     var label: String = str(nearest.get("label", "object"))
     life.message = _t("你踢飞了%s！校方正在研究这项体育活动。", "You launched the %s! Campus Recreation is reviewing this sport.") % label
     life.message_time = 3.8
+    prop_kicked.emit(str(body.name))
 
 
 func _report_impact(position: Vector3, label: String) -> void:

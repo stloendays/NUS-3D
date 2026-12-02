@@ -1,4 +1,4 @@
-[gd_scene load_steps=44 format=3]
+[gd_scene load_steps=45 format=3]
 
 [ext_resource type="Script" path="res://scripts/utown_world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="2"]
@@ -43,6 +43,7 @@
 [ext_resource type="Script" path="res://scripts/campus_event_director.gd" id="40"]
 [ext_resource type="Script" path="res://scripts/pigeon_mayhem.gd" id="41"]
 [ext_resource type="Script" path="res://scripts/campus_physics_chaos.gd" id="42"]
+[ext_resource type="Script" path="res://scripts/campus_narrator.gd" id="43"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
 radius = 0.34
@@ -314,3 +315,7 @@ script = ExtResource("41")
 
 [node name="PhysicsChaos" type="Node3D" parent="."]
 script = ExtResource("42")
+
+[node name="CampusNarrator" type="CanvasLayer" parent="."]
+layer = 2
+script = ExtResource("43")
