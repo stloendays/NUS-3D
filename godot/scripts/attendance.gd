@@ -127,6 +127,10 @@ func _physics_process(delta: float) -> void:
     var dist := now.distance_to(_xz(PEDESTAL))
     var looking := -player.camera.global_basis.z.dot((dean.global_position+Vector3.UP*1.75-player.camera.global_position).normalized()) > 0.59
     var playable: bool = _playing() and hud.visible and not hud.get("show_full_help") and not narrator.panel.visible
+    playable = playable and not $"../DDLStory".running and not $"../Challenge".sprint_active
+    if DisplayServer.get_name() != "headless" and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+        playable = false
+    _focus(playable and looking and armed and dist <= 8.75)
     if dist > 9.0 or life.interior_active or life.bicycle_enabled or life.on_shuttle:
         if state != "idle":
             _reset()
@@ -217,3 +221,32 @@ func _caption() -> void:
         track.visible = state != "idle"
         panel.offset_bottom = panel.offset_top
     track.value = 1.0 - clampf(elapsed/duration,0.0,1.0)
+
+
+# Keep the map, controls and active tasks accessible; suppress unrelated passive
+# cards only while the player faces the dean. Never change their actual state.
+var saved_layers := {}
+var sports_home := Vector2.ZERO
+
+func _focus(enabled: bool) -> void:
+    if enabled == (not saved_layers.is_empty()):
+        return
+    var sports: CanvasLayer = $"../ScienceCampusActivities"
+    if not enabled:
+        for card in saved_layers:
+            if is_instance_valid(card):
+                card.visibility_layer = saved_layers[card]
+        saved_layers.clear()
+        sports.offset = sports_home
+        return
+    sports_home = sports.offset
+    # The sports card contains buttons: move the click targets with the art.
+    sports.offset = sports_home + Vector2(0,get_viewport().get_visible_rect().size.y+500)
+    var guide = $"../ExperienceGuide"
+    var ddl = $"../DDLStory"
+    for card in [guide.prompt_card,guide.objective_card,guide.zone_card,ddl.tracker_panel,
+            $"../CourseworkUI".status_card,$"../Coins".wallet_card,$"../Arcade".status_card,
+            $"../HUD/TourCard",$"../HUD/ChallengeCard",$"../HUD/CampusCard"]:
+        if card != null:
+            saved_layers[card] = card.visibility_layer
+            card.visibility_layer = 0

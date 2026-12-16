@@ -42,6 +42,8 @@ func run(game: Node3D) -> String:
     player.set_physics_process(false)
     board.set_physics_process(false)
     var spawn := player.global_position
+    if render:
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
     tick(3)
     if not await capture("WELCOME"):
         return "spawn prompt: lock=%s, hud=%s" % [player.movement_locked,board.hud.visible]
@@ -52,7 +54,7 @@ func run(game: Node3D) -> String:
     board.hud.visible = false
     var t: float = board.elapsed
     tick(45)
-    if t != board.elapsed or board.panel.visible:
+    if t != board.elapsed or board.panel.visible or not board.saved_layers.is_empty():
         return "photo mode must suspend play"
     board.hud.visible = true
     if not until("absent") or board.marks != 0:
@@ -83,7 +85,7 @@ func run(game: Node3D) -> String:
         return "one win per visit"
     player.position.z = 4
     tick(2)
-    if not board.armed or board.marks != 0:
+    if not board.armed or board.marks != 0 or not board.saved_layers.is_empty():
         return "failed to rearm"
     player.global_position = spawn
     print("PASS: M35 invitation, hold, absence, catch, three legal rounds, one win, rearm and HUD")

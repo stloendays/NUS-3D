@@ -12,6 +12,9 @@ func _ready() -> void:
     gradient.sun_curve = 0.15
     sky.sky_material = gradient
     world.sky_environment.sky = sky
+    # Avoid the extra specular contribution from a sky on the daylight palette.
+    world.sky_environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+    world.sky_environment.tonemap_exposure = 0.81
     world.sky_environment.background_mode = Environment.BG_SKY
     _process(0)
     var rng := RandomNumberGenerator.new()
