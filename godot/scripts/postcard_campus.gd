@@ -7,14 +7,16 @@ var cooldown := 0.0
 
 func _ready() -> void:
     var sky := Sky.new()
-    gradient.sky_curve = 0.32
+    gradient.sky_curve = 1.55
     gradient.sun_angle_max = 4.0
     gradient.sun_curve = 0.15
     sky.sky_material = gradient
     world.sky_environment.sky = sky
     # Avoid the extra specular contribution from a sky on the daylight palette.
     world.sky_environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-    world.sky_environment.tonemap_exposure = 0.81
+    # Roll off sunlit whites before they clip in the Compatibility renderer.
+    world.sky_environment.tonemap_mode = Environment.TONE_MAPPER_REINHARDT
+    world.sky_environment.tonemap_white = 2.45
     world.sky_environment.background_mode = Environment.BG_SKY
     _process(0)
     var rng := RandomNumberGenerator.new()
@@ -70,14 +72,22 @@ func _plant(title: String, items: Array, limit: float) -> void:
     add_child(cluster)
 
 func _process(delta: float) -> void:
+    # Use the interpolated lighting, not the selected preset or screen contents:
+    # no exposure pumping when the player turns, or from lightning and UI.
+    var sun := world.sunlight.light_energy
+    var fill := world.sky_environment.ambient_light_energy
+    var low_light := 1.0 - smoothstep(0.32, 1.30, sun + fill)
+    world.sky_environment.tonemap_exposure = lerpf(0.79, 1.32, low_light)
     cooldown -= delta
     if cooldown > 0:
         return
     cooldown = 0.25
     var tint := world.sky_environment.background_color
+    # Keep the horizon near the weather palette and pull cyan into the zenith.
+    tint *= Color(0.82, 0.97, 1.0)
     if gradient.sky_horizon_color.is_equal_approx(tint):
         return
     gradient.sky_horizon_color = tint
     gradient.ground_horizon_color = tint
     gradient.ground_bottom_color = tint.darkened(0.6)
-    gradient.sky_top_color = tint * Color(0.22,0.68,0.97)
+    gradient.sky_top_color = tint * Color(0.26,0.65,1.0)

@@ -6,7 +6,7 @@ const MODE_COUNT: int = 5
 var names: PackedStringArray = PackedStringArray(["Clear", "Cloudy", "Overcast", "Rain", "Thunderstorm"])
 var sky_colors: Array[Color] = [Color("#BDD7DE"), Color("#EDD1B9"), Color("#9DB7C8"), Color("#45617B")]
 var ambient_colors: Array[Color] = [Color("#E9EFEF"), Color("#FFE2C5"), Color("#BED0DD"), Color("#A3B8D0")]
-var sun_energy_by_time: PackedFloat32Array = PackedFloat32Array([0.80, 0.67, 0.33, 0.15])
+var sun_energy_by_time: PackedFloat32Array = PackedFloat32Array([0.64, 0.56, 0.33, 0.15])
 var ambient_energy_by_time: PackedFloat32Array = PackedFloat32Array([0.62, 0.63, 0.52, 0.42])
 
 @onready var world: UTownWorld = $"../World"

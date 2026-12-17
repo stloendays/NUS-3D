@@ -14,6 +14,7 @@ const WALK = 0.85
 @onready var narrator: NUS3DCampusNarrator = $"../CampusNarrator"
 @onready var sound: NUS3DUISound = get_node("/root/UISound")
 @onready var language: NUS3DGameLanguage = get_node("/root/GameLanguage")
+var campus_art := CAMPUS_ART.new()
 var dean := Dean.new()
 var panel := PanelContainer.new()
 var label := Label.new()
@@ -31,7 +32,7 @@ var freeze_at := Vector2.ZERO
 var armed := true
 
 func _ready() -> void:
-    add_child(CAMPUS_ART.new())
+    add_child(campus_art)
     dean.position = PEDESTAL
     dean.name = "ProfessorCoo"
     add_child(dean)
@@ -227,6 +228,7 @@ func _caption() -> void:
 # cards only while the player faces the dean. Never change their actual state.
 var saved_layers := {}
 var sports_home := Vector2.ZERO
+var toy_layers := {}
 
 func _focus(enabled: bool) -> void:
     if enabled == (not saved_layers.is_empty()):
@@ -237,8 +239,19 @@ func _focus(enabled: bool) -> void:
             if is_instance_valid(card):
                 card.visibility_layer = saved_layers[card]
         saved_layers.clear()
+        for part in toy_layers:
+            if is_instance_valid(part):
+                part.layers = toy_layers[part]
+        toy_layers.clear()
         sports.offset = sports_home
         return
+    # Only suppress rendering. Arcade/photo/horror retain ownership of visibility.
+    var toy: Node3D = $"../Arcade".held_toy
+    if is_instance_valid(toy):
+        for part in toy.get_children():
+            if part is VisualInstance3D:
+                toy_layers[part] = part.layers
+                part.layers = 0
     sports_home = sports.offset
     # The sports card contains buttons: move the click targets with the art.
     sports.offset = sports_home + Vector2(0,get_viewport().get_visible_rect().size.y+500)
