@@ -32,7 +32,34 @@ func capture(title: String) -> bool:
     await RenderingServer.frame_post_draw
     var img := tree.root.get_texture().get_image()
     var path := ProjectSettings.globalize_path("res://review_previews")
-    return img != null and not img.is_empty() and DirAccess.make_dir_recursive_absolute(path) == OK and img.save_png(path.path_join("M35_"+title+".png")) == OK
+    if img == null or img.is_empty() or DirAccess.make_dir_recursive_absolute(path) != OK:
+        return false
+    if img.save_png(path.path_join("M35_"+title+".png")) != OK:
+        return false
+    if title in ["NAP", "NIGHT", "STORM"]:
+        return _readable(img, title)
+    return true
+
+# Sample the middle two thirds of the actual viewport, excluding the HUD rails.
+# Count near-white RGB, not just one bright channel on saturated cartoon art.
+func _readable(img: Image, title: String) -> bool:
+    var count := 0
+    var white := 0
+    var brightness := 0.0
+    for y in range(floori(img.get_height()/6.0), floori(img.get_height()*5.0/6.0), 4):
+        for x in range(0, img.get_width(), 4):
+            var pixel := img.get_pixel(x, y)
+            count += 1
+            if mini(pixel.r8, mini(pixel.g8, pixel.b8)) >= 250:
+                white += 1
+            brightness += pixel.get_luminance()
+    var clipped := float(white) / count
+    var level := brightness / count
+    print("M35 ", title, " near-white fraction=", clipped, " mean screen brightness=", level)
+    if clipped > 0.06 or level < 0.20:
+        push_error("M35 " + title + " lighting outside readable range")
+        return false
+    return true
 
 func run(game: Node3D) -> String:
     tree = game.get_tree()

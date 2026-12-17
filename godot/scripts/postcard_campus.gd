@@ -7,7 +7,7 @@ var cooldown := 0.0
 
 func _ready() -> void:
     var sky := Sky.new()
-    gradient.sky_curve = 1.25
+    gradient.sky_curve = 2.1
     gradient.sun_angle_max = 4.0
     gradient.sun_curve = 0.15
     sky.sky_material = gradient
@@ -83,10 +83,10 @@ func _process(delta: float) -> void:
     var separate_sun := world.sunlight.shadow_enabled and RenderingServer.get_current_rendering_method() == "gl_compatibility"
     var exposure := lerpf(0.92, 1.32, low_light)
     if separate_sun:
-        exposure *= lerpf(0.48, 0.66, low_light)
+        exposure *= lerpf(0.46, 0.66, low_light)
     env.tonemap_exposure = exposure
     # Decouple the illustrated sky from surface lighting and distance haze.
-    env.background_energy_multiplier = lerpf(1.34, 0.96, low_light) / exposure
+    env.background_energy_multiplier = lerpf(0.98, 0.91, low_light)
     env.fog_sky_affect = 0.12
     cooldown -= delta
     if cooldown > 0:
@@ -94,7 +94,7 @@ func _process(delta: float) -> void:
     cooldown = 0.25
     var tint := world.sky_environment.background_color
     # Keep the horizon near the weather palette and pull cyan into the zenith.
-    tint *= Color(0.82, 0.97, 1.0)
+    tint *= Color(0.86, 1.0, 1.12)
     if gradient.sky_horizon_color.is_equal_approx(tint):
         return
     gradient.sky_horizon_color = tint
