@@ -7,7 +7,7 @@ var cooldown := 0.0
 
 func _ready() -> void:
     var sky := Sky.new()
-    gradient.sky_curve = 1.55
+    gradient.sky_curve = 1.25
     gradient.sun_angle_max = 4.0
     gradient.sun_curve = 0.15
     sky.sky_material = gradient
@@ -77,7 +77,17 @@ func _process(delta: float) -> void:
     var sun := world.sunlight.light_energy
     var fill := world.sky_environment.ambient_light_energy
     var low_light := 1.0 - smoothstep(0.32, 1.30, sun + fill)
-    world.sky_environment.tonemap_exposure = lerpf(0.79, 1.32, low_light)
+    var env := world.sky_environment
+    # GLES3 blends the shadowed sun as a second sRGB pass, after tonemapping.
+    # Compensate that pass only; shadow-free quality presets use one pass.
+    var separate_sun := world.sunlight.shadow_enabled and RenderingServer.get_current_rendering_method() == "gl_compatibility"
+    var exposure := lerpf(0.92, 1.32, low_light)
+    if separate_sun:
+        exposure *= lerpf(0.48, 0.66, low_light)
+    env.tonemap_exposure = exposure
+    # Decouple the illustrated sky from surface lighting and distance haze.
+    env.background_energy_multiplier = lerpf(1.34, 0.96, low_light) / exposure
+    env.fog_sky_affect = 0.12
     cooldown -= delta
     if cooldown > 0:
         return
