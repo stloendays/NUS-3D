@@ -35,10 +35,14 @@ func _render() -> void:
     if player == null or hud == null or pigeons == null or life == null:
         _fail("player, HUD, pigeon controller or campus-life service is missing")
         return
+    var problem: String = await preload("res://tests/dean_review.gd").new().run(game)
+    if not problem.is_empty():
+        _fail("Dean: " + problem)
+        return
     if DisplayServer.get_name() == "headless":
         _fail("visual review requires an X11 display")
         return
-    player.set_physics_process(false)
+    game.get_node("Attendance").panel.hide()
     player.visible = false
     hud.visible = true
     for child in game.get_children():

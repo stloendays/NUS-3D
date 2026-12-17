@@ -66,6 +66,7 @@ func _process(delta: float) -> void:
             if root.global_position.distance_to(target) < 0.24:
                 bird["state"] = "idle"
                 bird["home"] = target
+                root.global_position = target
             continue
         var wander_target: Vector3 = bird.get("target", bird.get("home", root.global_position))
         var offset: Vector3 = wander_target - root.global_position
@@ -76,7 +77,7 @@ func _process(delta: float) -> void:
         else:
             bird["state"] = "idle"
         if body != null:
-            body.position.y = 0.48 + sin(phase) * 0.025
+            body.position.y = sin(phase) * 0.018
         if head != null:
             head.rotation.x = 0.10 + maxf(0.0, sin(phase * 0.43)) * 0.16
         left_wing.rotation.z = sin(phase * 0.5) * 0.06
@@ -107,7 +108,7 @@ func _spawn_flock() -> void:
         root.name = "CampusPigeon_%02d" % (index + 1)
         add_child(root)
         var home: Vector3 = player.global_position + offsets[index]
-        home.y = player.global_position.y
+        home.y = 0.02
         root.global_position = home
         var body := Node3D.new()
         body.name = "BodyPivot"
@@ -147,6 +148,7 @@ func _spawn_flock() -> void:
             leg.position = Vector3(side * 0.11, 0.16, -0.015)
             leg.material_override = _material("#c98c58")
             root.add_child(leg)
+            _add_ellipsoid(root,"Foot",Vector3(side * 0.11,0.058,-0.065),Vector3(0.073,0.046,0.125),_material("#ec9451"))
         birds.append({
             "root": root, "body": body, "head": head,
             "left_wing": left_wing, "right_wing": right_wing,

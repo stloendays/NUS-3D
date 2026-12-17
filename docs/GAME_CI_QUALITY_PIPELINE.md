@@ -14,6 +14,8 @@ The downstream **game-build** job exports Windows x64 and Linux x64 packages aft
 
 ## Visual baseline provenance
 
+M35: the active fingerprints come from the [reviewed daylight pass](https://github.com/stloendays/NUS-3D/actions/runs/49939016303/artifacts/17063712363) at `8f76986`. In both M30 flock views and both M31 prop views the path now shows paver joints, the lawn is deeper green and the facade shadow returns. The camera layout, flock and kick remain visible. This intentional change exceeded the original color tolerance; the thresholds below have not changed. The subsequent sky trim is tested against these images. The dean review also independently samples the middle two thirds of the viewport every fourth pixel: fail above 6% near-white samples (all channels at least 250) or below 0.20 mean display luma for nap, night or storm.
+
 The initial fingerprints were derived from successful, real Godot viewport artifacts:
 
 - M30 artifact from workflow run [46238295088](https://github.com/stloendays/NUS-3D/actions/runs/46238295088), commit `4db3ccc6b7b1504015f4f84927b56a14b2876774` (captured on the integrated M31 scene).
